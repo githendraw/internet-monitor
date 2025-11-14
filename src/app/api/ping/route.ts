@@ -69,6 +69,18 @@ async function logPingResult(result: PingResult): Promise<void> {
   }
 }
 
+// Schedule automatic pings every 30 seconds
+cron.schedule('*/30 * * * * *', async () => {
+  try {
+    console.log('Automatic ping triggered');
+    const result = await pingGoogle();
+    await logPingResult(result);
+    console.log(`Ping result: ${result.status} - ${result.responseTime || 'N/A'}ms`);
+  } catch (error) {
+    console.error('Error during automatic ping:', error);
+  }
+});
+
 // Schedule cleanup every day at 00:00
 cron.schedule('0 0 * * *', async () => {
   try {

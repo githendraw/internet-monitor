@@ -31,16 +31,16 @@ export default function Home() {
       const data = await response.json();
       setLogs(data.reverse()); // Show latest first
 
-      // Transform data for response time chart
-      const chartFormatted = data.slice(-50).reverse().map((log: PingResult) => ({
+      // Transform data for response time chart - show ALL data
+      const chartFormatted = data.reverse().map((log: PingResult) => ({
         time: new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         responseTime: log.responseTime || 0,
         status: log.status
       }));
       setChartData(chartFormatted);
 
-      // Transform data for connection status chart (bar chart - 1 for online, 0 for offline)
-      const statusFormatted = data.slice(-24).reverse().map((log: PingResult) => ({
+      // Transform data for connection status chart (bar chart) - show ALL data
+      const statusFormatted = data.reverse().map((log: PingResult) => ({
         time: new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: log.status === 'success' ? 1 : 0
       }));
@@ -66,27 +66,24 @@ export default function Home() {
     }
   };
 
-  const pingNow = async () => {
+  const refreshData = async () => {
     setCurrentStatus('checking');
     try {
-      const response = await fetch('/api/ping', { method: 'POST' });
-      const result = await response.json();
-      setCurrentStatus(result.status === 'success' ? 'online' : 'offline');
+      await fetchLogs(); // Refresh data from server
       setLastPing(new Date().toLocaleString());
-      fetchLogs(); // Refresh logs
     } catch (error) {
-      setCurrentStatus('offline');
-      console.error('Error pinging:', error);
+      console.error('Error refreshing data:', error);
     }
   };
 
   useEffect(() => {
     fetchLogs();
 
-    // Ping every 10 seconds
+    // Refresh logs every 30 seconds (server handles automatic pings)
     const interval = setInterval(() => {
-      pingNow();
-    }, 10000);
+      console.log('Fetching logs...');
+      fetchLogs();
+    }, 30000);
 
     return () => clearInterval(interval);
   }, []);
@@ -134,10 +131,10 @@ export default function Home() {
                 <span className="text-gray-700 font-medium capitalize text-sm sm:text-base">{currentStatus}</span>
               </div>
               <button
-                onClick={pingNow}
+                onClick={refreshData}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-lg transition-colors text-sm sm:text-base w-full sm:w-auto"
               >
-                Ping Now
+                Refresh
               </button>
             </div>
           </div>
@@ -192,7 +189,7 @@ export default function Home() {
 
         {/* Chart */}
         <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4">Response Time Chart</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4">Response Time Chart (All Data)</h2>
           <div className="w-full overflow-x-auto">
             <ResponsiveContainer width="100%" height={250} minWidth={300}>
               <LineChart data={chartData}>
@@ -236,7 +233,7 @@ export default function Home() {
         {/* Connection Status Chart - Bar Chart for Uptime/Downtime */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
           <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4">Connection Status (Last 24 Pings)</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4">Connection Status (All Data)</h2>
             <div className="w-full overflow-x-auto">
               <ResponsiveContainer width="100%" height={200} minWidth={300}>
                 <BarChart data={statusChartData}>
